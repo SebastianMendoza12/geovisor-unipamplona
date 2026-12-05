@@ -1,0 +1,31 @@
+﻿# Entornos y secretos
+.env
+*.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Compilación LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
