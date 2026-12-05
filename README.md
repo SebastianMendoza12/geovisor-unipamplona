@@ -14,8 +14,7 @@ salones y los horarios académicos del campus de la Universidad de Pamplona.
 7. [API principal](#api-principal)
 8. [Decisiones clave](#decisiones-clave)
 9. [Solución de problemas](#solución-de-problemas)
-10. [Flujo de ramas](#flujo-de-ramas)
-11. [Documentación](#documentación)
+10. [Documentación](#documentación)
 
 ## Características
 
@@ -219,7 +218,9 @@ La documentación completa del backend está en `backend/README.md`.
   `limite_campus` se ocultan por defecto y solo se exponen con
   `?incluir_demo=true`. La vista `cartografia.v_resumen_bloques` resume esas
   tablas demo y no se consume en producción.
-- **SRID:** almacenamiento en EPSG:9377 y entrega GeoJSON en EPSG:4326.
+- **SRID:** las geometrías se almacenan en EPSG:9377 (sistema oficial de
+  Colombia, en metros) y se transforman con `ST_Transform` a EPSG:4326 solo al
+  entregar el GeoJSON, que es el sistema que usa el estándar GeoJSON y Leaflet.
 - **Alembic:** `include_schemas=True` y un filtro que solo rastrea las tablas
   modeladas de `academico` y `cartografia`. PostGIS, vistas, funciones,
   triggers y tablas demo quedan fuera de `autogenerate`.
@@ -238,18 +239,9 @@ La documentación completa del backend está en `backend/README.md`.
 | Un salón no muestra horarios | No tiene franjas cargadas en el periodo | Comportamiento esperado; pruebe otro periodo en el selector. |
 | Falla `CREATE DATABASE` al restaurar | La base ya existe o falta el locale `es_CO.UTF-8` | Siga la opción B de `database/README.md`. |
 
-## Flujo de ramas
-
-- `main`: versión estable.
-- `develop`: integración de desarrollo.
-- `feat/api-espacios`: backend FastAPI/Alembic.
-- `feat/mapa-react`: frontend React.
-- `docs/documento-tecnico`: documento técnico y manual.
-
-Los cambios se integran mediante Pull Request.
-
 ## Documentación
 
-- Backend: `backend/README.md`
-- Base de datos: `database/README.md`
-- Documento técnico (Fase 2): `docs/documento_tecnico/fase2_backend.md`
+- Documento técnico: `docs/documento_tecnico/`
+- Manual de usuario: `docs/manual_usuario/`
+- Guía del backend: `backend/README.md`
+- Guía de la base de datos: `database/README.md`
