@@ -1,23 +1,39 @@
-﻿# Geovisor Campus Universidad de Pamplona
+# Geovisor Campus Universidad de Pamplona
 
 Geovisor web interactivo para consultar espacialmente las edificaciones, los
 salones y los horarios académicos del campus de la Universidad de Pamplona.
 
-## Estado del proyecto
+## Tabla de contenido
 
-| Fase | Estado |
-|---|---|
-| Fase 1 - Repositorio y base de datos local | Completada |
-| Fase 2 - Backend FastAPI + Alembic | Completada |
-| Fase 3 - Frontend React | Pendiente |
-| Fase 4 - Documento técnico y manual de usuario | En progreso |
+1. [Características](#características)
+2. [Stack tecnológico](#stack-tecnológico)
+3. [Estructura del repositorio](#estructura-del-repositorio)
+4. [Requisitos](#requisitos)
+5. [Puesta en marcha desde cero](#puesta-en-marcha-desde-cero)
+6. [Uso del geovisor](#uso-del-geovisor)
+7. [API principal](#api-principal)
+8. [Decisiones clave](#decisiones-clave)
+9. [Solución de problemas](#solución-de-problemas)
+10. [Flujo de ramas](#flujo-de-ramas)
+11. [Documentación](#documentación)
+
+## Características
+
+- Mapa interactivo del campus con capas GeoJSON servidas por la API.
+- Panel de capas para activar y desactivar edificios, salones, senderos, vías,
+  puntos de interés, zonas verdes y escenarios deportivos.
+- Búsqueda de salones por código, bloque o edificio, y búsqueda de horarios por
+  asignatura, docente o día.
+- Panel de detalle con los datos del espacio y su horario semanal (día, franja,
+  asignatura, docente y grupo), con selector de periodo.
+- Indicadores de carga, mensajes claros para resultados vacíos o errores, y
+  diseño responsive para escritorio y móvil.
 
 ## Stack tecnológico
 
 - **Backend:** FastAPI, SQLAlchemy 2, Alembic, Pydantic, GeoAlchemy2.
 - **Base de datos:** PostgreSQL 16 + PostGIS (almacenamiento en EPSG:9377).
-- **Frontend:** React + TypeScript + Vite (Fase 3).
-- **Mapas:** Leaflet / MapLibre GL / OpenLayers (por definir en Fase 3).
+- **Frontend:** React 19 + TypeScript + Vite, Leaflet / React-Leaflet y Axios.
 
 ## Estructura del repositorio
 
@@ -31,7 +47,12 @@ geovisor-unipamplona/
 │   └── README.md             # Guía detallada del backend
 ├── database/                 # Dump real y guía de restauración
 ├── docs/                     # Documento técnico y manual de usuario
-├── frontend/                 # Aplicación React (Fase 3)
+├── frontend/                 # Aplicación React + Leaflet
+│   └── src/
+│       ├── api/              # Cliente HTTP (Axios)
+│       ├── components/       # Mapa, paneles, detalle y horario semanal
+│       ├── lib/              # Utilidades geográficas y de capas
+│       └── pages/            # Página principal del geovisor
 └── README.md
 ```
 
@@ -39,7 +60,7 @@ geovisor-unipamplona/
 
 - PostgreSQL 16 con PostGIS 3.x.
 - Python 3.12 o superior.
-- Node.js 20 o superior (solo para la Fase 3).
+- Node.js 20 o superior.
 
 ## Puesta en marcha desde cero
 
@@ -63,9 +84,16 @@ $env:PGPASSWORD = "postgres"
   -v ON_ERROR_STOP=1 -f .\database\campus_unipamplona.sql
 ```
 
+En macOS o Linux:
+
+```bash
+PGPASSWORD=postgres psql -U postgres -h localhost \
+  -v ON_ERROR_STOP=1 -f database/campus_unipamplona.sql
+```
+
 Si la base `campus_unipamplona` ya existe, el `CREATE DATABASE` incluido en el
 dump fallará. En ese caso puede ignorar ese error o restaurar sobre una
-instancia limpia. Para más detalle consulte `database/README.md`.
+instancia limpia. Más detalle en `database/README.md`.
 
 ### 3. Configurar y ejecutar el backend
 
@@ -85,13 +113,7 @@ alembic check
 uvicorn app.main:app --reload --port 8000
 ```
 
-Abrir:
-
-- Swagger UI: <http://127.0.0.1:8000/docs>
-- ReDoc: <http://127.0.0.1:8000/redoc>
-- Salud del servicio: <http://127.0.0.1:8000/api/v1/salud>
-
-En macOS o Linux los comandos equivalentes son:
+En macOS o Linux:
 
 ```bash
 cd backend
@@ -105,7 +127,43 @@ alembic check
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 4. Ejecutar las pruebas
+Abrir:
+
+- Swagger UI: <http://127.0.0.1:8000/docs>
+- ReDoc: <http://127.0.0.1:8000/redoc>
+- Salud del servicio: <http://127.0.0.1:8000/api/v1/salud>
+
+### 4. Configurar y ejecutar el frontend
+
+Con el backend corriendo, abra otra terminal:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+En macOS o Linux use `cp .env.example .env` en lugar de `Copy-Item`.
+
+El archivo `frontend/.env` define la URL de la API:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000/api/v1
+```
+
+Abrir el geovisor en <http://localhost:5173>.
+
+Comandos útiles del frontend:
+
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo con recarga en caliente. |
+| `npm run build` | Verificación de tipos y compilación de producción en `dist/`. |
+| `npm run preview` | Sirve localmente la compilación de producción. |
+| `npm run lint` | Análisis estático con oxlint. |
+
+### 5. Ejecutar las pruebas del backend
 
 ```powershell
 cd backend
@@ -115,6 +173,18 @@ pytest -q
 
 Resultado esperado: **25 pruebas aprobadas** contra la base de datos real. Si la
 base no está disponible, las pruebas se omiten automáticamente.
+
+## Uso del geovisor
+
+1. Abra <http://localhost:5173>. El encabezado indica si la API está disponible.
+2. Navegue el mapa con arrastre y zoom.
+3. En el panel **Capas** active o desactive las capas del campus.
+4. En el panel **Espacios** busque un salón por código (por ejemplo `MF107`) y
+   selecciónelo para centrar el mapa sobre él.
+5. En el panel **Horarios** busque por asignatura, docente o día.
+6. Haga clic en un edificio o salón del mapa para abrir el panel de detalle con
+   sus datos y su horario semanal. Si el salón no tiene horarios en el periodo
+   consultado, se muestra un mensaje informativo.
 
 ## API principal
 
@@ -157,6 +227,17 @@ La documentación completa del backend está en `backend/README.md`.
   detectadas (por ejemplo `MF106-1` o el nombre de `MF106-2`) se documentan,
   pero no se corrigen automáticamente en la base.
 
+## Solución de problemas
+
+| Problema | Causa probable | Solución |
+|---|---|---|
+| El mapa carga vacío o el encabezado indica API no disponible | Backend apagado o `VITE_API_URL` incorrecta | Verifique que Uvicorn corra en el puerto 8000 y que `frontend/.env` apunte a `http://127.0.0.1:8000/api/v1`. Reinicie `npm run dev` tras editar `.env`. |
+| Error de CORS en la consola del navegador | El origen del frontend no está permitido | Agregue el origen a `CORS_ORIGINS` en `backend/.env` y reinicie el backend. |
+| `extension "postgis" does not exist` | PostGIS no está instalado | Instale PostGIS 3.x para PostgreSQL 16 y vuelva a restaurar el dump. |
+| Error de conexión a la base de datos | Credenciales erróneas | Revise `DATABASE_URL` en `backend/.env`. |
+| Un salón no muestra horarios | No tiene franjas cargadas en el periodo | Comportamiento esperado; pruebe otro periodo en el selector. |
+| Falla `CREATE DATABASE` al restaurar | La base ya existe o falta el locale `es_CO.UTF-8` | Siga la opción B de `database/README.md`. |
+
 ## Flujo de ramas
 
 - `main`: versión estable.
@@ -171,4 +252,4 @@ Los cambios se integran mediante Pull Request.
 
 - Backend: `backend/README.md`
 - Base de datos: `database/README.md`
-- Documento técnico Fase 2: `docs/documento_tecnico/fase2_backend.md`
+- Documento técnico (Fase 2): `docs/documento_tecnico/fase2_backend.md`
